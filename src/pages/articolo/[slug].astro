@@ -183,7 +183,7 @@ const shareUrls = {
             type="button"
             class="px-4 py-2 bg-[#E4405F] text-white rounded-lg hover:bg-[#E4405F]/80 transition-colors inline-flex items-center gap-2"
             data-url={canonicalUrl}
-            data-title={metaTitle}
+            data-story={`/storie/${slug}.jpg`}
           >
             <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
               <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
@@ -201,6 +201,7 @@ const shareUrls = {
             Copia Link
           </button>
         </div>
+        <p id="instagram-hint" class="hidden mt-3 text-sm text-text/70" role="status"></p>
       </div>
 
       <!-- CTA -->
@@ -252,16 +253,51 @@ const shareUrls = {
       </section>
     )}
   </article>
+
+  <!-- Floating share button (above the mobile bottom navbar) -->
+  <div class="fixed right-4 bottom-20 lg:right-6 lg:bottom-6 z-40 flex flex-col items-end gap-2">
+    <div
+      id="floating-share-panel"
+      class="hidden bg-white rounded-xl shadow-lg border border-primary/10 py-2 min-w-44"
+    >
+      <a href={shareUrls.whatsapp} target="_blank" rel="noopener noreferrer" class="block px-4 py-2 text-text hover:bg-primary/10 transition-colors">WhatsApp</a>
+      <a href={shareUrls.facebook} target="_blank" rel="noopener noreferrer" class="block px-4 py-2 text-text hover:bg-primary/10 transition-colors">Facebook</a>
+      <a href={shareUrls.linkedin} target="_blank" rel="noopener noreferrer" class="block px-4 py-2 text-text hover:bg-primary/10 transition-colors">LinkedIn</a>
+      <button id="floating-copy-btn" type="button" class="block w-full text-left px-4 py-2 text-text hover:bg-primary/10 transition-colors">
+        Copia link
+      </button>
+    </div>
+    <button
+      id="floating-share-btn"
+      type="button"
+      aria-label="Condividi questo articolo"
+      aria-expanded="false"
+      aria-controls="floating-share-panel"
+      class="w-14 h-14 rounded-full bg-primary text-white shadow-lg hover:bg-primary/90 transition-colors flex items-center justify-center"
+      data-url={canonicalUrl}
+      data-title={metaTitle}
+    >
+      <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
+      </svg>
+    </button>
+  </div>
 </BaseLayout>
 
 <script>
-  const instagramBtn = document.getElementById('instagram-share-btn');
-  if (instagramBtn) {
-    instagramBtn.addEventListener('click', async () => {
-      const url = instagramBtn.getAttribute('data-url') || window.location.href;
-      const title = instagramBtn.getAttribute('data-title') || document.title;
+  const floatingBtn = document.getElementById('floating-share-btn');
+  const floatingPanel = document.getElementById('floating-share-panel');
+  if (floatingBtn && floatingPanel) {
+    const url = floatingBtn.getAttribute('data-url') || window.location.href;
+    const title = floatingBtn.getAttribute('data-title') || document.title;
 
-      // Mobile: native share sheet (Instagram stories/DM are available there)
+    const setPanelOpen = (open: boolean) => {
+      floatingPanel.classList.toggle('hidden', !open);
+      floatingBtn.setAttribute('aria-expanded', String(open));
+    };
+
+    floatingBtn.addEventListener('click', async () => {
+      // Native share sheet where available (mobile), otherwise a small panel
       if (navigator.share) {
         try {
           await navigator.share({ title, url });
@@ -270,24 +306,86 @@ const shareUrls = {
         }
         return;
       }
+      setPanelOpen(floatingPanel.classList.contains('hidden'));
+    });
 
-      // Desktop fallback: copy the link, then open Instagram to paste it
+    document.addEventListener('click', (event) => {
+      const target = event.target as Node;
+      if (!floatingPanel.contains(target) && !floatingBtn.contains(target)) setPanelOpen(false);
+    });
+
+    const floatingCopyBtn = document.getElementById('floating-copy-btn');
+    floatingCopyBtn?.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(url);
-        const originalHTML = instagramBtn.innerHTML;
-        instagramBtn.innerHTML = `
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-          </svg>
-          Link copiato!
-        `;
+        floatingCopyBtn.textContent = 'Link copiato!';
         setTimeout(() => {
-          instagramBtn.innerHTML = originalHTML;
-        }, 2000);
+          floatingCopyBtn.textContent = 'Copia link';
+          setPanelOpen(false);
+        }, 1500);
       } catch (error) {
         console.error(error);
       }
-      window.open('https://www.instagram.com/', '_blank', 'noopener');
+    });
+  }
+
+  const instagramBtn = document.getElementById('instagram-share-btn');
+  const instagramHint = document.getElementById('instagram-hint');
+  if (instagramBtn && instagramHint) {
+    const url = instagramBtn.getAttribute('data-url') || window.location.href;
+    const storyPath = instagramBtn.getAttribute('data-story') || '';
+    const storyFileName = storyPath.split('/').pop() || 'storia.jpg';
+
+    // Preload the story image: iOS refuses to share if the click handler waits too long
+    let storyFile: File | undefined;
+    if (storyPath && navigator.canShare) {
+      fetch(storyPath)
+        .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`HTTP ${res.status}`))))
+        .then((blob) => {
+          const file = new File([blob], storyFileName, { type: 'image/jpeg' });
+          if (navigator.canShare({ files: [file] })) storyFile = file;
+        })
+        .catch((error) => console.error('Story image not available:', error));
+    }
+
+    const showHint = (text: string) => {
+      instagramHint.textContent = text;
+      instagramHint.classList.remove('hidden');
+    };
+
+    instagramBtn.addEventListener('click', () => {
+      // Both calls start synchronously so they keep the user gesture
+      const copied = navigator.clipboard
+        ? navigator.clipboard.writeText(url).then(() => true, () => false)
+        : Promise.resolve(false);
+
+      if (storyFile) {
+        // Mobile: share the story image, then the link goes in the "Link" sticker
+        navigator.share({ files: [storyFile] }).catch((error) => {
+          if ((error as DOMException).name !== 'AbortError') console.error(error);
+        });
+        copied.then((ok) =>
+          showHint(
+            ok
+              ? 'Link copiato! Scegli Instagram → Storia, aggiungi lo sticker "Link" e incollalo.'
+              : `Scegli Instagram → Storia e aggiungi lo sticker "Link" con: ${url}`,
+          ),
+        );
+        return;
+      }
+
+      // Desktop: download the image, to be published from the phone
+      const link = document.createElement('a');
+      link.href = storyPath;
+      link.download = storyFileName;
+      link.click();
+      copied.then((ok) =>
+        showHint(
+          ok
+            ? "Immagine scaricata e link copiato: pubblica l'immagine come storia dal telefono e aggiungi lo sticker \"Link\"."
+            : `Immagine scaricata: pubblicala come storia dal telefono e aggiungi lo sticker "Link" con: ${url}`,
+        ),
+      );
     });
   }
 
