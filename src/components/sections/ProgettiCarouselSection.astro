@@ -1,4 +1,5 @@
 ---
+import CarouselArrow from '../ui/CarouselArrow.astro';
 const progetti = [
   {
     id: 1,
@@ -87,8 +88,8 @@ const progetti = [
       </div>
 
       <!-- Navigation -->
-      <div class="swiper-button-prev progetti-prev"></div>
-      <div class="swiper-button-next progetti-next"></div>
+      <CarouselArrow direction="prev" label="Progetto precedente" class="progetti-prev" />
+      <CarouselArrow direction="next" label="Progetto successivo" class="progetti-next" />
 
       <!-- Pagination -->
       <div class="swiper-pagination progetti-pagination"></div>
@@ -98,14 +99,20 @@ const progetti = [
 
 <script>
   import Swiper from 'swiper';
-  import { Navigation, Pagination } from 'swiper/modules';
+  import { Mousewheel, Navigation, Pagination } from 'swiper/modules';
   import 'swiper/css';
-  import 'swiper/css/navigation';
   import 'swiper/css/pagination';
 
   document.addEventListener('DOMContentLoaded', () => {
     new Swiper('.progetti-swiper', {
-      modules: [Navigation, Pagination],
+      modules: [Mousewheel, Navigation, Pagination],
+      grabCursor: true,
+      mousewheel: {
+        forceToAxis: false,
+        releaseOnEdges: true,
+        sensitivity: 1,
+        thresholdDelta: 10,
+      },
       slidesPerView: 1,
       spaceBetween: 30,
       navigation: {
@@ -131,29 +138,6 @@ const progetti = [
 <style>
   .progetti-swiper {
     padding-bottom: 4rem;
-  }
-
-  .swiper-button-prev,
-  .swiper-button-next {
-    color: var(--primary);
-    background: white;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 50%;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s;
-  }
-
-  .swiper-button-prev:hover,
-  .swiper-button-next:hover {
-    background: var(--primary);
-    color: white;
-    transform: scale(1.1);
-  }
-
-  .swiper-button-prev::after,
-  .swiper-button-next::after {
-    font-size: 1.25rem;
   }
 
   :global(.swiper-pagination-bullet) {

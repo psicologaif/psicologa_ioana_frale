@@ -1,12 +1,11 @@
 ---
+import CarouselArrow from '../ui/CarouselArrow.astro';
 import { Image } from 'astro:assets';
 import { fetchArticoli, formatDate, type Articolo } from '../../lib/sanity';
 
 let articoli: Articolo[] = [];
 try {
   articoli = await fetchArticoli();
-  // Limit to 10 most recent
-  articoli = articoli.slice(0, 10);
 } catch (error) {
   console.error('Failed to fetch articles:', error);
 }
@@ -78,8 +77,8 @@ try {
         </div>
 
         <!-- Navigation -->
-        <div class="swiper-button-prev blog-prev"></div>
-        <div class="swiper-button-next blog-next"></div>
+        <CarouselArrow direction="prev" label="Articolo precedente" class="blog-prev" />
+        <CarouselArrow direction="next" label="Articolo successivo" class="blog-next" />
 
         <!-- Pagination -->
         <div class="swiper-pagination blog-pagination"></div>
@@ -90,14 +89,20 @@ try {
 
 <script>
   import Swiper from 'swiper';
-  import { Navigation, Pagination } from 'swiper/modules';
+  import { Mousewheel, Navigation, Pagination } from 'swiper/modules';
   import 'swiper/css';
-  import 'swiper/css/navigation';
   import 'swiper/css/pagination';
 
   document.addEventListener('DOMContentLoaded', () => {
     new Swiper('.blog-swiper', {
-      modules: [Navigation, Pagination],
+      modules: [Mousewheel, Navigation, Pagination],
+      grabCursor: true,
+      mousewheel: {
+        forceToAxis: false,
+        releaseOnEdges: true,
+        sensitivity: 1,
+        thresholdDelta: 10,
+      },
       slidesPerView: 1,
       spaceBetween: 30,
       navigation: {
@@ -123,29 +128,6 @@ try {
 <style>
   .blog-swiper {
     padding-bottom: 4rem;
-  }
-
-  .swiper-button-prev,
-  .swiper-button-next {
-    color: var(--primary);
-    background: white;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 50%;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s;
-  }
-
-  .swiper-button-prev:hover,
-  .swiper-button-next:hover {
-    background: var(--primary);
-    color: white;
-    transform: scale(1.1);
-  }
-
-  .swiper-button-prev::after,
-  .swiper-button-next::after {
-    font-size: 1.25rem;
   }
 
   .blog-card:hover {

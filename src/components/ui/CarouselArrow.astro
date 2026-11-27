@@ -1,0 +1,36 @@
+---
+/**
+ * Navigation arrow for Swiper carousels.
+ * Pass the selector class used in the Swiper `navigation` option (e.g. "blog-prev").
+ */
+interface Props {
+  direction: "prev" | "next";
+  label: string;
+  class: string;
+}
+
+const { direction, label, class: className } = Astro.props;
+const position = direction === "prev" ? "left-0 lg:-left-6" : "right-0 lg:-right-6";
+---
+
+<button
+  type="button"
+  aria-label={label}
+  class:list={[
+    className,
+    position,
+    "absolute top-[calc(50%-2rem)] -translate-y-1/2 z-10 hidden md:flex items-center justify-center",
+    "w-12 h-12 rounded-full bg-white text-primary-dark border border-primary/40 shadow-md",
+    "transition-colors duration-200 hover:bg-primary-dark hover:text-white",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-dark focus-visible:ring-offset-2",
+    "disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:text-primary-dark",
+  ]}
+>
+  <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
+    {direction === "prev" ? (
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+    ) : (
+      <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+    )}
+  </svg>
+</button>
