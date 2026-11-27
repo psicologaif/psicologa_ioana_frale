@@ -1,57 +1,12 @@
 ---
-// Recensioni reali dai pazienti (iniziali per privacy)
-const recensioni = [
-  {
-    nome: "M.R.",
-    recensione: "Grazie dottoressa, la ringrazio davvero tanto ❤️. Non vedo l'ora di raccontarle un botto di cose! Decidere di intraprendere un percorso psicologico per me è stata una decisione difficile da prendere, però piano piano ho visto dei cambiamenti, specialmente per l'ansia (non mi sarei mai aspettata che degli esercizi potessero fare così tanto!). Quindi per me è già una grande conquista. Spero di migliorare ulteriormente, quando esco dal suo studio sono sempre di buon umore!",
-    voto: 5
-  },
-  {
-    nome: "G.B.",
-    recensione: "Veramente grazie di cuore per ciò che abbiamo realizzato insieme. Si, perchè se non era per te ora nulla sarebbe stato così. Sei stata, come ti accennavo sempre negli ultimi incontri, una salvezza per me e te ne sarò per sempre grata 🤍",
-    voto: 5
-  },
-  {
-    nome: "L.T.",
-    recensione: "Da questo percorso insieme porterò con me tutte le consapevolezze e la forza che ho costruito anche grazie a te. Grazie di cuore perchè sto vivendo con serenità e so che senza il tuo aiuto non sarebbe stato lo stesso. Grazie, davvero, per essere stata una guida per me e per avermi accompagnata fino a qui 💛",
-    voto: 5
-  },
-  {
-    nome: "T.C.",
-    recensione: "Grazie Dottoressa per il colloquio di oggi, già non devo l'ora di rivederla la prossima settimana :) Grazie ancora e buona giornata!",
-    voto: 5
-  },
-  {
-    nome: "P.N.",
-    recensione: "Le sedute con lei sono un grande dono, è come se stessi imparando a conoscere una nuova me, sicuramente migliore, è un grande percorso di crescita! grazie infinite!",
-    voto: 5
-  },
-  {
-    nome: "G.A.",
-    recensione: "Buongiorno Dottoressa, la volevo ringraziare perchè ripetere la tecnica che mi ha insegnato mi ha aiutata tanto. Ho capito che, come in ogni cosa, può esserci un'altra prospettiva di vedere le situazioni. Oggi ho cercato di viverla con più serenità quindi grazie! Mi è stata d'aiuto!",
-    voto: 5
-  },
-  {
-    nome: "C.L.",
-    recensione: "Salve Dottoressa, volevo dirle che alla fine ieri sono andata in università e ho fatto l'esame, è andato molto bene, sono riuscita a gestire meglio la mia ansia soprattutto il giorno prima dell'esame scacciando i miei pensieri intrusivi. Sicuramente devo fare ancora tanto lavoro, però sono contenta di quello che stiamo facendo insieme, grazie.",
-    voto: 5
-  },
-  {
-    nome: "F.S.",
-    recensione: "Durante le sedute porto a casa tante parole, piene di significato su cui riflettere. Da quando vengo da lei, è come se tutto intorno a me avesse ripreso a bollire! Ogni colore, profumo è più intenso e bello! Mi sento non più un'anima vagante, al contrario, ho la percezione di trovarmi al posto giusto in un contesto che non mi spaventa più come prima! Grazie per l'opportunità che mi sta dando di crescita, grazie per il dono dell'ascolto, dell'affetto, di stima. Grazie per essere una guida capace di rendere ogni difficoltà un esercizio di logica privo di devastazione interiore. Grazie! ❤️",
-    voto: 5
-  },
-  {
-    nome: "S.L.",
-    recensione: "Dopo ogni seduta sento di ritrovare me stesso e di poter affrontare tutto!",
-    voto: 5
-  },
-  {
-    nome: "D.G.",
-    recensione: "Parlarne con lei mi ha fatto stare decisamente meglio nei giorni a venire, quindi la ringrazio! ☺️",
-    voto: 5
-  }
-];
+import { fetchRecensioni, type Recensione } from '../../lib/sanity';
+
+let recensioni: Recensione[] = [];
+try {
+  recensioni = await fetchRecensioni();
+} catch (error) {
+  console.error('Failed to fetch reviews:', error);
+}
 ---
 
 <section id="recensioni" class="py-20 bg-white">
@@ -92,7 +47,7 @@ const recensioni = [
 
                 <!-- Quote -->
                 <blockquote class="text-lg md:text-xl italic text-text/80 mb-6 md:mb-8 leading-relaxed">
-                  "{recensione.recensione}"
+                  "{recensione.testo}"
                 </blockquote>
 
                 <!-- Author -->

@@ -1,9 +1,10 @@
 ---
-import { fetchArticoliWithSlugs, formatDate } from '../../lib/google-sheets';
+import { Image } from 'astro:assets';
+import { fetchArticoli, formatDate, type Articolo } from '../../lib/sanity';
 
-let articoli: Awaited<ReturnType<typeof fetchArticoliWithSlugs>> = [];
+let articoli: Articolo[] = [];
 try {
-  articoli = await fetchArticoliWithSlugs();
+  articoli = await fetchArticoli();
   // Limit to 10 most recent
   articoli = articoli.slice(0, 10);
 } catch (error) {
@@ -39,9 +40,11 @@ try {
                 >
                   {articolo.immagine && (
                     <div class="relative h-56 overflow-hidden">
-                      <img
-                        src={articolo.immagine}
-                        alt={articolo.titolo}
+                      <Image
+                        src={articolo.immagine.url}
+                        width={640}
+                        height={Math.round((640 * articolo.immagine.height) / articolo.immagine.width)}
+                        alt={articolo.immagine.alt || articolo.titolo}
                         class="w-full h-full object-cover hover:scale-110 transition-transform duration-500"
                       />
                     </div>
@@ -53,9 +56,11 @@ try {
                     <h3 class="text-2xl font-serif font-bold text-primary mb-2">
                       {articolo.titolo}
                     </h3>
-                    <p class="text-sm text-text/70 mb-3">
-                      {articolo.sottotitolo}
-                    </p>
+                    {articolo.sottotitolo && (
+                      <p class="text-sm text-text/70 mb-3">
+                        {articolo.sottotitolo}
+                      </p>
+                    )}
                     <p class="text-text/80 leading-relaxed flex-1 line-clamp-3">
                       {articolo.descrizione}
                     </p>

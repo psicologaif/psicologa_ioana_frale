@@ -1,32 +1,44 @@
 ---
+import { Image } from "astro:assets";
+import { PortableText } from "astro-portabletext";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { fetchArticoliWithSlugs, formatDate, parseDate, stripHtml } from "../../lib/google-sheets";
+import { fetchArticoli, formatDate, urlFor, type Articolo } from "../../lib/sanity";
 import { generateArticleSchema } from "../../lib/seo";
 
-const { slug } = Astro.params;
-const articoli = await fetchArticoliWithSlugs();
-const articolo = articoli.find((a) => a.slug === slug);
+export const prerender = true;
 
-if (!articolo) {
-  return Astro.redirect("/#blog");
+export async function getStaticPaths() {
+  const articoli = await fetchArticoli();
+  return articoli.map((articolo, index) => ({
+    params: { slug: articolo.slug },
+    props: { articolo, index, articoli },
+  }));
 }
 
-const canonicalUrl = new URL(`/articolo/${articolo.slug}`, Astro.site).toString();
+interface Props {
+  articolo: Articolo;
+  index: number;
+  articoli: Articolo[];
+}
 
-// Clean text for meta tags (strip HTML, limit length)
-const metaTitle = stripHtml(articolo.titolo);
-const metaDescription = stripHtml(articolo.descrizione).slice(0, 160);
+const { articolo, index: currentIndex, articoli } = Astro.props;
+const { slug } = articolo;
 
-const publishedDate = parseDate(articolo.data);
-const isoDate = !isNaN(publishedDate.getTime())
-  ? publishedDate.toISOString()
-  : articolo.data;
+const canonicalUrl = new URL(`/articolo/${slug}`, Astro.site).toString();
+
+const metaTitle = articolo.titolo;
+const metaDescription = articolo.descrizione.slice(0, 160);
+const ogImage = articolo.immagine
+  ? urlFor(articolo.immagine).width(1200).height(630).fit("crop").auto("format").url()
+  : undefined;
+
+const isoDate = new Date(articolo.data).toISOString();
 
 const articleSchema = generateArticleSchema({
   headline: metaTitle,
   description: metaDescription,
   url: canonicalUrl,
-  image: articolo.immagine,
+  image: ogImage ?? new URL("/images/og-default.jpg", Astro.site).toString(),
   datePublished: isoDate,
   author: {
     name: "Dott.ssa Ioana Frale",
@@ -38,9 +50,8 @@ const articleSchema = generateArticleSchema({
   },
 });
 
-// Related articles: seeded shuffle that rotates daily and varies per article
+// Related articles: seeded shuffle that varies per article (and per build day)
 const otherArticles = articoli.filter((a) => a.slug !== slug);
-const currentIndex = articoli.findIndex((a) => a.slug === slug);
 const dayOfYear = Math.floor(
   (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000
 );
@@ -59,24 +70,6 @@ function seededShuffle<T>(arr: T[], s: number): T[] {
 
 const relatedArticles = seededShuffle(otherArticles, seed).slice(0, 3);
 
-// Collect article body sections
-const sections: { subtitle: string; text: string }[] = [];
-if (articolo.sottotitolo1 && articolo.testo1) {
-  sections.push({ subtitle: articolo.sottotitolo1, text: articolo.testo1 });
-}
-if (articolo.sottotitolo2 && articolo.testo2) {
-  sections.push({ subtitle: articolo.sottotitolo2, text: articolo.testo2 });
-}
-if (articolo.sottotitolo3 && articolo.testo3) {
-  sections.push({ subtitle: articolo.sottotitolo3, text: articolo.testo3 });
-}
-if (articolo.sottotitoloconclusione && articolo.testoconclusione) {
-  sections.push({
-    subtitle: articolo.sottotitoloconclusione,
-    text: articolo.testoconclusione,
-  });
-}
-
 const shareUrls = {
   whatsapp: `https://wa.me/?text=${encodeURIComponent(metaTitle + " " + canonicalUrl)}`,
   facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(canonicalUrl)}`,
@@ -87,7 +80,7 @@ const shareUrls = {
 <BaseLayout
   title={`${metaTitle} | Dott.ssa Ioana Frale`}
   description={metaDescription}
-  image={articolo.immagine}
+  image={ogImage}
   article={{
     publishedTime: isoDate,
     author: "Dott.ssa Ioana Frale",
@@ -112,10 +105,15 @@ const shareUrls = {
 
       <!-- Hero image -->
       {articolo.immagine && (
-        <img
-          src={articolo.immagine}
-          alt={articolo.titolo}
+        <Image
+          src={articolo.immagine.url}
+          width={articolo.immagine.width}
+          height={articolo.immagine.height}
+          widths={[640, 960, 1280]}
+          sizes="(min-width: 768px) 768px, 100vw"
+          alt={articolo.immagine.alt || articolo.titolo}
           class="w-full rounded-2xl mb-8 shadow-lg"
+          loading="eager"
         />
       )}
 
@@ -125,9 +123,11 @@ const shareUrls = {
       </h1>
 
       <!-- Subtitle -->
-      <p class="text-xl text-text/70 mb-4">
-        {articolo.sottotitolo}
-      </p>
+      {articolo.sottotitolo && (
+        <p class="text-xl text-text/70 mb-4">
+          {articolo.sottotitolo}
+        </p>
+      )}
 
       <!-- Date -->
       <time class="text-sm text-accent block mb-8" datetime={isoDate}>
@@ -136,14 +136,7 @@ const shareUrls = {
 
       <!-- Article body -->
       <div class="prose prose-lg max-w-none prose-headings:font-serif prose-headings:text-primary prose-p:text-text/80">
-        <p class="text-lg leading-relaxed" set:html={articolo.descrizione} />
-
-        {sections.map((section) => (
-          <>
-            <h2 set:html={section.subtitle} />
-            <p set:html={section.text} />
-          </>
-        ))}
+        {articolo.corpo && <PortableText value={articolo.corpo} />}
       </div>
 
       <!-- Share Buttons -->
@@ -185,6 +178,18 @@ const shareUrls = {
             </svg>
             LinkedIn
           </a>
+          <button
+            id="instagram-share-btn"
+            type="button"
+            class="px-4 py-2 bg-[#E4405F] text-white rounded-lg hover:bg-[#E4405F]/80 transition-colors inline-flex items-center gap-2"
+            data-url={canonicalUrl}
+            data-title={metaTitle}
+          >
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
+            </svg>
+            Instagram
+          </button>
           <button
             id="copy-link-btn"
             class="px-4 py-2 bg-accent text-white rounded-lg hover:bg-accent/80 transition-colors inline-flex items-center gap-2"
@@ -228,7 +233,13 @@ const shareUrls = {
               class="bg-white rounded-xl overflow-hidden shadow hover:shadow-lg transition-all hover:-translate-y-1 duration-300 flex flex-col"
             >
               {rel.immagine && (
-                <img src={rel.immagine} alt={rel.titolo} class="w-full h-40 object-cover" />
+                <Image
+                  src={rel.immagine.url}
+                  width={480}
+                  height={Math.round((480 * rel.immagine.height) / rel.immagine.width)}
+                  alt={rel.immagine.alt || rel.titolo}
+                  class="w-full h-40 object-cover"
+                />
               )}
               <div class="p-4 flex-1 flex flex-col">
                 <h3 class="font-serif font-bold text-primary text-lg mb-2">{rel.titolo}</h3>
@@ -244,6 +255,42 @@ const shareUrls = {
 </BaseLayout>
 
 <script>
+  const instagramBtn = document.getElementById('instagram-share-btn');
+  if (instagramBtn) {
+    instagramBtn.addEventListener('click', async () => {
+      const url = instagramBtn.getAttribute('data-url') || window.location.href;
+      const title = instagramBtn.getAttribute('data-title') || document.title;
+
+      // Mobile: native share sheet (Instagram stories/DM are available there)
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, url });
+        } catch (error) {
+          if ((error as DOMException).name !== 'AbortError') console.error(error);
+        }
+        return;
+      }
+
+      // Desktop fallback: copy the link, then open Instagram to paste it
+      try {
+        await navigator.clipboard.writeText(url);
+        const originalHTML = instagramBtn.innerHTML;
+        instagramBtn.innerHTML = `
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+          Link copiato!
+        `;
+        setTimeout(() => {
+          instagramBtn.innerHTML = originalHTML;
+        }, 2000);
+      } catch (error) {
+        console.error(error);
+      }
+      window.open('https://www.instagram.com/', '_blank', 'noopener');
+    });
+  }
+
   const copyBtn = document.getElementById('copy-link-btn');
   if (copyBtn) {
     copyBtn.addEventListener('click', () => {
